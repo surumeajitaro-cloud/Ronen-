@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2025年度 老年医学 自動採点クイズ</title>
+<style>
+:root {
+  --bg:#f5f7fb; --card:#fff; --text:#182230; --muted:#637083;
+  --accent:#2f6fed; --ok:#137a44; --ng:#b42318; --line:#dfe5ee;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic",sans-serif;line-height:1.65}
+header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.header-inner{max-width:900px;margin:auto;padding:14px 18px}
+h1{font-size:1.18rem;margin:0}
+.progress-wrap{height:8px;background:#e8edf5;border-radius:99px;margin-top:10px;overflow:hidden}
+#progress{height:100%;width:0;background:var(--accent);transition:.25s}
+main{max-width:900px;margin:auto;padding:20px 14px 100px}
+.intro,.question,.result{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:15px;box-shadow:0 3px 12px rgba(20,30,50,.04)}
+.intro p{margin:.4rem 0;color:var(--muted)}
+.qnum{font-weight:700;color:var(--accent);font-size:.9rem}
+.qtext{font-weight:700;margin:5px 0 12px}
+.choice{display:block;border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin:8px 0;cursor:pointer;transition:.15s}
+.choice:hover{border-color:#9db8f6;background:#f7f9ff}
+.choice input{margin-right:9px;transform:scale(1.15)}
+.question.correct{border-color:#8bd1aa}
+.question.incorrect{border-color:#f1a29b}
+.explanation{display:none;margin-top:12px;padding:12px;border-radius:10px;background:#f6f8fb}
+.explanation.show{display:block}
+.correct-text{color:var(--ok);font-weight:700}
+.incorrect-text{color:var(--ng);font-weight:700}
+.actions{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:12px;display:flex;gap:10px;justify-content:center;z-index:10}
+button{border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:1rem;cursor:pointer}
+.primary{background:var(--accent);color:white}
+.secondary{background:#e9eef7;color:#20304a}
+.result{display:none;text-align:center}
+.score{font-size:2.2rem;font-weight:800;color:var(--accent)}
+.small{font-size:.9rem;color:var(--muted)}
+.badge{display:inline-block;border-radius:999px;padding:3px 9px;background:#eef3ff;color:var(--accent);font-size:.82rem;margin-left:6px}
+@media (max-width:600px){.actions button{flex:1;padding:11px 8px;font-size:.92rem}}
+</style>
+</head>
+<body>
+<header><div class="header-inner">
+<h1>2025年度 老年医学 自動採点クイズ</h1>
+<div class="progress-wrap"><div id="progress"></div></div>
+</div></header>
+
+<main>
+<section class="intro">
+  <strong>全20問</strong>
+  <p>回答を選んで「採点する」を押すと、点数・正誤・解説が表示されます。問4のみ複数選択です。</p>
+  <p class="small">回答はこの端末内に一時保存されます。</p>
+</section>
+
+<section id="result" class="result">
+  <div class="score" id="score"></div>
+  <div id="message"></div>
+</section>
+
+<div id="quiz"></div>
+</main>
+
+<div class="actions">
+  <button class="primary" onclick="gradeQuiz()">採点する</button>
+  <button class="secondary" onclick="retryWrong()">間違いだけ再挑戦</button>
+  <button class="secondary" onclick="resetQuiz()">リセット</button>
+</div>
+
+<script>
+const questions = [{"q": "次のうち正しいものはどれか。", "choices": ["高齢者世帯―75歳以上の高齢者がいる世帯", "超高齢社会―75歳以上が人口の21％を占める", "高齢社会―65歳以上が人口の10％以上を占める", "高齢化率―全人口における65歳以上の人口の割合", "高齢化社会―65歳以上の人口が1年に全人口の2％以上増加する"], "answers": [3], "explanation": "高齢化率は、総人口に占める65歳以上人口の割合です。高齢化社会は7％以上、高齢社会は14％以上、超高齢社会は21％以上です。"}, {"q": "Lynnらが提唱した終末期の3つの軌道について、正しい組み合わせはどれか。", "choices": ["A 老衰、B 大腸がん、C 気管支拡張症", "A 前立腺がん、B 慢性閉塞性肺疾患、C アルツハイマー型認知症", "A 肺がん、B レビー小体型認知症、C 大動脈弁閉鎖不全症", "A アルツハイマー型認知症、B 慢性閉塞性肺疾患、C 乳がん", "A 前立腺がん、B 老衰、C 慢性閉塞性肺疾患"], "answers": [1], "explanation": "Aはがん型、Bは臓器不全型、Cはフレイル・認知症型です。"}, {"q": "ロコモティブシンドロームの原因となりやすいものはどれか。", "choices": ["変形性膝関節症", "肩関節周囲炎", "腰椎椎間板ヘルニア", "膝前十字靭帯損傷", "鎖骨骨折"], "answers": [0], "explanation": "変形性膝関節症は、運動器の障害によって移動機能が低下するロコモの代表的原因です。"}, {"q": "要介護の原因として上位を占めるものをすべて選べ。", "choices": ["悪性腫瘍", "脳血管疾患", "骨折・転倒", "認知症", "高齢による衰弱"], "answers": [1, 2, 3, 4], "multiple": true, "explanation": "認知症、脳血管疾患、高齢による衰弱、骨折・転倒はいずれも要介護の主要原因です。試作版ではこの設問を複数選択として採点します。"}, {"q": "職種と職務内容の組み合わせで誤っているのはどれか。", "choices": ["看護師―経鼻胃管の管理", "薬剤師―抗菌薬の剤型検討", "作業療法士―嚥下訓練", "管理栄養士―食形態の評価", "理学療法士―呼吸リハビリテーション"], "answers": [2], "explanation": "嚥下訓練の中心となる専門職は言語聴覚士です。"}, {"q": "在宅医療に向けた退院調整カンファレンスの参加者として適切でないのはどれか。", "choices": ["患者", "家族", "病院長", "ケア・マネジャー", "医療ソーシャルワーカー"], "answers": [2], "explanation": "患者・家族と、退院後の療養を支える多職種が参加します。病院長は通常の必須参加者ではありません。"}, {"q": "二次医療圏単位で整備される医療として適切なのはどれか。", "choices": ["健康診断", "一般的な外来医療", "一般的な入院医療", "ドクターヘリの配備", "高度・特殊な入院医療"], "answers": [2], "explanation": "二次医療圏は、一般的な入院医療を提供する区域です。高度・特殊医療は三次医療圏が中心です。"}, {"q": "地域医療構想で用いられる病床機能区分に含まれないのはどれか。", "choices": ["高度急性期", "急性期", "療養期", "回復期", "慢性期"], "answers": [2], "explanation": "病床機能区分は、高度急性期・急性期・回復期・慢性期です。「療養期」は区分名ではありません。"}, {"q": "高齢者の加齢に伴う薬物動態の変化で正しいものはどれか。", "choices": ["水溶性薬物の血中濃度の上昇", "血液中の薬剤の遊離濃度の低下", "胆汁排泄型薬剤の血中濃度の低下", "腎排泄型薬剤の血中濃度の低下", "薬物間相互作用の発現の減少"], "answers": [0], "explanation": "加齢で体内水分量が減るため、水溶性薬物の分布容積が小さくなり、血中濃度が上昇しやすくなります。"}, {"q": "ポリファーマシーによる弊害について誤っているものはどれか。", "choices": ["有害事象の発生", "誤った服用方法", "残薬の発生", "医療費の増大", "受診医療機関数の減少"], "answers": [4], "explanation": "ポリファーマシーは有害事象、服薬過誤、残薬、医療費増大などにつながります。受診医療機関数の減少は典型的弊害ではありません。"}, {"q": "がんサバイバーの定義に含まれないものはどれか。", "choices": ["家族", "友人", "介護者", "患者本人", "主治医"], "answers": [4], "explanation": "がんサバイバーには患者本人だけでなく、家族・友人・介護者なども含めて考えます。"}, {"q": "がんサバイバーの特徴に含まれないものはどれか。", "choices": ["増加傾向にある", "生存率が高いがんは、男性では前立腺がん、女性では乳がんである", "高齢者が多い", "過半数以上が70歳以上である", "長期的な症状や晩期の影響がある"], "answers": [3], "explanation": "試作版では④を誤りとして設定しています。年齢構成に関する数値は講義資料の基準に合わせて最終調整できます。"}, {"q": "高齢者機能評価簡易版（CGA7）の項目に含まれるのはどれか。", "choices": ["意欲", "家族歴", "既往歴", "家族構成", "経済状況"], "answers": [0], "explanation": "CGA7では意欲、認知機能、IADL、ADLなどを簡便に評価します。"}, {"q": "ADLの評価のために行う質問はどれか。", "choices": ["家の掃除は自分でできますか", "入浴は自分一人でできますか", "お金の管理は自分でしていますか", "食事づくりは自分でしていますか", "出かけるときの交通手段はどうしていますか"], "answers": [1], "explanation": "入浴は基本的ADLです。掃除、金銭管理、調理、交通手段の利用はIADLです。"}, {"q": "高齢者糖尿病について間違っているものはどれか。", "choices": ["末梢神経障害は高齢者糖尿病の併存症である", "サルコペニアとフレイルの発症リスクが非高齢者糖尿病より大きい", "糖尿病発症初期10年の血糖管理は心血管病予防効果が大きい", "診療方針を決める時は基本的および手段的ADLを評価する", "軽度認知症があっても基本的ADLが保たれ、低血糖リスク薬を使っていなければHbA1c 7.0％未満を目指す"], "answers": [0], "explanation": "試作版では①を誤りとして設定しています。末梢神経障害は一般に糖尿病の『合併症』であり、講義上の『併存症』との用語区別を問う設問と解釈しています。"}, {"q": "高齢者における高血圧症について正しいのはどれか。", "choices": ["孤立性収縮期高血圧症が多い", "重症高血圧症が多いため高用量の降圧薬で治療を開始する", "β遮断薬を用いる時は頻脈に注意する", "エンドオブライフでは積極的な降圧を目指す", "前期高齢者で蛋白尿陰性CKDなら140/90mmHg未満を目指す"], "answers": [0], "explanation": "高齢者では動脈硬化により孤立性収縮期高血圧が多くなります。降圧薬は少量から開始し、β遮断薬では徐脈に注意します。"}, {"q": "成人における加齢変化について誤っているものはどれか。", "choices": ["高齢になるほど骨量は低下する", "高齢になるほど骨質は劣化する", "高齢になるほど筋力は低下する", "高齢になるほど筋量は低下する", "高齢になるほど副甲状腺機能は低下する"], "answers": [4], "explanation": "加齢に伴い二次性副甲状腺機能亢進傾向を示すことがあり、副甲状腺機能が単純に低下するとはいえません。"}, {"q": "高齢者の脆弱性骨折予防に有用な手段はどれか。", "choices": ["抗不安薬の使用", "減塩食の推奨", "段差の解消", "スリッパの着用", "杖なし歩行の推奨"], "answers": [2], "explanation": "住環境の段差解消は転倒予防につながります。抗不安薬やスリッパは転倒リスクを高めることがあります。"}, {"q": "2023年の日本における高齢者人口の割合で最も近いものはどれか。", "choices": ["5％", "15％", "20％", "30％", "45％"], "answers": [3], "explanation": "65歳以上人口の割合は約29％であり、最も近いのは30％です。"}, {"q": "次のうち正しいものはどれか。", "choices": ["高齢者の一人暮らしは女性より男性が多い", "救急搬送の総数はここ数年減少傾向が続いている", "救急搬送される患者では高齢者の割合が50％を超える", "WHOによる高齢者の定義は60歳以上である", "令和4年には救急車による搬送人員は800万人に達した"], "answers": [2], "explanation": "救急搬送患者に占める高齢者の割合は50％を超えます。高齢者の一人暮らしは女性が多く、一般的な高齢者の定義は65歳以上です。"}];
+let visibleIndexes = questions.map((_,i)=>i);
+
+function render() {
+  const quiz = document.getElementById('quiz');
+  quiz.innerHTML = '';
+  visibleIndexes.forEach((idx, pos) => {
+    const item = questions[idx];
+    const section = document.createElement('section');
+    section.className = 'question';
+    section.dataset.index = idx;
+    const type = item.multiple ? 'checkbox' : 'radio';
+    const multiBadge = item.multiple ? '<span class="badge">複数選択</span>' : '';
+    section.innerHTML = `
+      <div class="qnum">問題 ${pos+1} / ${visibleIndexes.length} ${multiBadge}</div>
+      <div class="qtext">${item.q}</div>
+      <div class="choices">
+        ${item.choices.map((c,ci)=>`
+          <label class="choice">
+            <input type="${type}" name="q${idx}" value="${ci}">
+            ${ci+1}. ${c}
+          </label>`).join('')}
+      </div>
+      <div class="explanation" id="exp${idx}"></div>`;
+    quiz.appendChild(section);
+  });
+  restoreAnswers();
+  updateProgress();
+}
+
+function saveAnswers() {
+  const saved = {};
+  questions.forEach((_,i)=>{
+    saved[i] = [...document.querySelectorAll(`input[name="q${i}"]:checked`)].map(x=>Number(x.value));
+  });
+  localStorage.setItem('geriatricQuizAnswers', JSON.stringify(saved));
+}
+
+function restoreAnswers() {
+  const saved = JSON.parse(localStorage.getItem('geriatricQuizAnswers') || '{}');
+  Object.entries(saved).forEach(([i,vals])=>{
+    vals.forEach(v=>{
+      const el = document.querySelector(`input[name="q${i}"][value="${v}"]`);
+      if(el) el.checked = true;
+    });
+  });
+  document.querySelectorAll('input').forEach(x=>x.addEventListener('change',()=>{saveAnswers();updateProgress();}));
+}
+
+function sameSet(a,b) {
+  return a.length===b.length && [...a].sort().every((v,i)=>v===[...b].sort()[i]);
+}
+
+function gradeQuiz() {
+  saveAnswers();
+  let correct = 0;
+  const wrong = [];
+  visibleIndexes.forEach(idx=>{
+    const item = questions[idx];
+    const selected = [...document.querySelectorAll(`input[name="q${idx}"]:checked`)].map(x=>Number(x.value));
+    const ok = sameSet(selected,item.answers);
+    const section = document.querySelector(`.question[data-index="${idx}"]`);
+    const exp = document.getElementById(`exp${idx}`);
+    section.classList.remove('correct','incorrect');
+    section.classList.add(ok?'correct':'incorrect');
+    if(ok) correct++; else wrong.push(idx);
+    const answerLabel = item.answers.map(a=>`${a+1}. ${item.choices[a]}`).join('／');
+    exp.innerHTML = `<div class="${ok?'correct-text':'incorrect-text'}">${ok?'正解！':'不正解'}</div>
+      <div><strong>正答：</strong>${answerLabel}</div>
+      <div>${item.explanation}</div>`;
+    exp.classList.add('show');
+  });
+  const total = visibleIndexes.length;
+  const pct = Math.round(correct/total*100);
+  document.getElementById('score').textContent = `${correct} / ${total} 点（${pct}％）`;
+  document.getElementById('message').textContent =
+    pct===100 ? '満点です。強い。' :
+    pct>=80 ? 'かなり仕上がっています。' :
+    pct>=60 ? '合格圏が見えてきました。' :
+    '解説を確認して、間違いだけ再挑戦しましょう。';
+  document.getElementById('result').style.display='block';
+  localStorage.setItem('geriatricQuizWrong', JSON.stringify(wrong));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function retryWrong() {
+  const wrong = JSON.parse(localStorage.getItem('geriatricQuizWrong') || '[]');
+  if(!wrong.length) {
+    alert('先に採点してください。全問正解の場合は再挑戦不要です。');
+    return;
+  }
+  visibleIndexes = wrong;
+  localStorage.removeItem('geriatricQuizAnswers');
+  document.getElementById('result').style.display='none';
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function resetQuiz() {
+  visibleIndexes = questions.map((_,i)=>i);
+  localStorage.removeItem('geriatricQuizAnswers');
+  localStorage.removeItem('geriatricQuizWrong');
+  document.getElementById('result').style.display='none';
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function updateProgress() {
+  const answered = visibleIndexes.filter(idx =>
+    document.querySelectorAll(`input[name="q${idx}"]:checked`).length > 0
+  ).length;
+  document.getElementById('progress').style.width =
+    (visibleIndexes.length ? answered/visibleIndexes.length*100 : 0) + '%';
+}
+
+render();
+</script>
+</body>
+</html>
